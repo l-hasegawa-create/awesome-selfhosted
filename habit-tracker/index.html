@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>習慣トラッカー</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    header {
+      max-width: 640px;
+      margin: 0 auto 32px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-size: 0.9rem;
+    }
+
+    .container { max-width: 640px; margin: 0 auto; }
+
+    /* Add habit form */
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .add-form input {
+      flex: 1;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--surface2);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .add-form input:focus { border-color: var(--accent); }
+    .add-form input::placeholder { color: var(--text-muted); }
+
+    .add-form button {
+      padding: 12px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .add-form button:hover { background: var(--accent-hover); }
+
+    /* Week header */
+    .week-header {
+      display: grid;
+      grid-template-columns: 1fr repeat(7, 36px);
+      gap: 4px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .week-header span {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .week-header span.today-label { color: var(--accent); }
+
+    /* Habit list */
+    .habits { display: flex; flex-direction: column; gap: 8px; }
+
+    .habit-row {
+      display: grid;
+      grid-template-columns: 1fr repeat(7, 36px);
+      gap: 4px;
+      align-items: center;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      transition: background 0.15s;
+    }
+
+    .habit-row:hover { background: var(--surface2); }
+
+    .habit-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .habit-name {
+      font-size: 0.95rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .streak-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--surface2);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .streak-badge.hot { background: #7c2d12; color: #fb923c; }
+
+    .day-cell {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid var(--surface2);
+      background: transparent;
+      cursor: default;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .day-cell.done {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .day-cell.today {
+      border-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .day-cell.today:hover { transform: scale(1.1); }
+    .day-cell.today.done { background: var(--success); border-color: var(--success); }
+
+    .day-cell svg { display: none; }
+    .day-cell.done svg { display: block; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0 4px;
+      font-size: 1rem;
+      line-height: 1;
+      transition: color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:hover { color: var(--danger); }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 60px 0;
+      color: var(--text-muted);
+    }
+
+    .empty p:first-child { font-size: 2rem; margin-bottom: 8px; }
+    .empty p:last-child { font-size: 0.9rem; }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      flex: 1;
+      min-width: 100px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>習慣トラッカー</h1>
+    <p class="subtitle">毎日の習慣を記録して継続しよう</p>
+  </header>
+
+  <div class="container">
+    <form class="add-form" id="addForm">
+      <input type="text" id="habitInput" placeholder="新しい習慣を追加..." maxlength="50" />
+      <button type="submit">追加</button>
+    </form>
+
+    <div class="stats-bar" id="statsBar"></div>
+
+    <div class="week-header" id="weekHeader"></div>
+
+    <div class="habits" id="habitList"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'habits_v1';
+    const DAYS_SHOWN = 7;
+
+    function today() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function dateKey(offset) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function loadData() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function saveData(habits) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+    }
+
+    function calcStreak(habit) {
+      let streak = 0;
+      const d = new Date();
+      while (true) {
+        const key = d.toISOString().slice(0, 10);
+        if (habit.done[key]) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function calcTodayCount(habits) {
+      return habits.filter(h => h.done[today()]).length;
+    }
+
+    function calcBestStreak(habit) {
+      const days = Object.keys(habit.done).filter(k => habit.done[k]).sort();
+      let best = 0, cur = 0, prev = null;
+      for (const d of days) {
+        if (prev) {
+          const diff = (new Date(d) - new Date(prev)) / 86400000;
+          cur = diff === 1 ? cur + 1 : 1;
+        } else {
+          cur = 1;
+        }
+        best = Math.max(best, cur);
+        prev = d;
+      }
+      return best;
+    }
+
+    const DAY_LABELS = ['日', '月', '火', '水', '木', '金', '土'];
+
+    function renderWeekHeader() {
+      const el = document.getElementById('weekHeader');
+      el.innerHTML = '<span></span>';
+      for (let i = -(DAYS_SHOWN - 1); i <= 0; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        const label = i === 0 ? '今日' : DAY_LABELS[d.getDay()];
+        const span = document.createElement('span');
+        span.textContent = label;
+        if (i === 0) span.className = 'today-label';
+        el.appendChild(span);
+      }
+    }
+
+    function checkIcon() {
+      return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8l3.5 3.5 6.5-7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    function render() {
+      const habits = loadData();
+      renderWeekHeader();
+      renderStats(habits);
+
+      const list = document.getElementById('habitList');
+      if (habits.length === 0) {
+        list.innerHTML = `<div class="empty"><p>📋</p><p>習慣をまだ追加していません。上のフォームから始めましょう！</p></div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      habits.forEach((habit, idx) => {
+        const streak = calcStreak(habit);
+        const row = document.createElement('div');
+        row.className = 'habit-row';
+
+        const info = document.createElement('div');
+        info.className = 'habit-info';
+
+        const name = document.createElement('span');
+        name.className = 'habit-name';
+        name.textContent = habit.name;
+
+        const badge = document.createElement('span');
+        badge.className = 'streak-badge' + (streak >= 3 ? ' hot' : '');
+        badge.textContent = streak > 0 ? `🔥 ${streak}日` : '0日';
+
+        const del = document.createElement('button');
+        del.className = 'delete-btn';
+        del.title = '削除';
+        del.textContent = '✕';
+        del.onclick = () => {
+          if (confirm(`「${habit.name}」を削除しますか？`)) {
+            const data = loadData();
+            data.splice(idx, 1);
+            saveData(data);
+            render();
+          }
+        };
+
+        info.appendChild(name);
+        info.appendChild(badge);
+        info.appendChild(del);
+        row.appendChild(info);
+
+        for (let i = -(DAYS_SHOWN - 1); i <= 0; i++) {
+          const key = dateKey(i);
+          const cell = document.createElement('div');
+          cell.className = 'day-cell' + (habit.done[key] ? ' done' : '') + (i === 0 ? ' today' : '');
+          cell.innerHTML = habit.done[key] ? checkIcon() : '';
+
+          if (i === 0) {
+            cell.onclick = () => {
+              const data = loadData();
+              data[idx].done[key] = !data[idx].done[key];
+              saveData(data);
+              render();
+            };
+          }
+
+          row.appendChild(cell);
+        }
+
+        list.appendChild(row);
+      });
+    }
+
+    function renderStats(habits) {
+      const bar = document.getElementById('statsBar');
+      const todayCount = calcTodayCount(habits);
+      const total = habits.length;
+      const allStreaks = habits.map(h => calcStreak(h));
+      const maxStreak = allStreaks.length ? Math.max(...allStreaks) : 0;
+      const pct = total ? Math.round((todayCount / total) * 100) : 0;
+
+      bar.innerHTML = `
+        <div class="stat">
+          <div class="stat-value">${todayCount}/${total}</div>
+          <div class="stat-label">今日の達成</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">${pct}%</div>
+          <div class="stat-label">達成率</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">${maxStreak}日</div>
+          <div class="stat-label">最長ストリーク</div>
+        </div>
+      `;
+    }
+
+    document.getElementById('addForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('habitInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const habits = loadData();
+      if (habits.some(h => h.name === name)) {
+        alert('同じ名前の習慣がすでにあります。');
+        return;
+      }
+      habits.push({ name, done: {} });
+      saveData(habits);
+      input.value = '';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
