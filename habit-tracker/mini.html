@@ -1,0 +1,348 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Habit</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Courier New',Courier,monospace;background:#EDEAE4;color:#1a1a1a;min-height:100vh;display:flex;flex-direction:column;max-width:430px;margin:0 auto}
+/* TOP NAV */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px}
+.logo{font-size:1.6rem;font-weight:900;color:#E8430A;letter-spacing:-2px;font-style:italic}
+.topright{display:flex;align-items:center;gap:10px}
+.bell{font-size:1.3rem;color:#888;cursor:pointer}
+.day-badge{background:#E8430A;color:#fff;font-family:'Courier New',monospace;font-size:.78rem;font-weight:700;padding:5px 12px;border-radius:20px;letter-spacing:1px}
+/* CARD */
+.card{margin:8px 16px;background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start}
+.date-label{font-size:.85rem;color:#888;letter-spacing:.5px;margin-bottom:2px}
+.time-big{font-size:3rem;font-weight:900;letter-spacing:-2px;line-height:1}
+.card-stats{display:flex;gap:20px;text-align:center}
+.stat-col{display:flex;flex-direction:column;align-items:center}
+.stat-label{font-size:.65rem;color:#888;letter-spacing:1px;margin-bottom:2px}
+.stat-val{font-size:1.6rem;font-weight:700}
+/* PROGRESS BAR */
+.prog-wrap{margin-top:14px}
+.prog-bar-bg{background:#EDEAE4;border-radius:99px;height:32px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.prog-bar-fill{position:absolute;left:0;top:0;height:100%;background:#E8430A;border-radius:99px;transition:width .4s ease}
+.prog-label{position:relative;font-size:.85rem;font-weight:700;color:#1a1a1a;letter-spacing:1px}
+/* HABITS SECTION */
+.section{flex:1;padding:20px 16px 8px}
+.habits{display:flex;flex-direction:column;gap:4px}
+.habit-row{display:flex;align-items:center;gap:16px;padding:14px 4px;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer;user-select:none}
+.habit-row:last-child{border-bottom:none}
+.circle{width:48px;height:48px;border-radius:50%;border:2.5px solid #1a1a1a;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;background:transparent}
+.circle.done{background:#E8430A;border-color:#E8430A}
+.circle.done::after{content:'';display:block;width:16px;height:10px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) translateY(-2px)}
+.habit-name{font-size:1.05rem;font-weight:600;letter-spacing:.3px;flex:1}
+/* ADD FORM */
+.add-wrap{padding:0 16px 12px;display:flex;gap:8px}
+.add-input{flex:1;padding:11px 14px;background:#fff;border:2px solid transparent;border-radius:10px;font-family:'Courier New',monospace;font-size:.95rem;outline:none;color:#1a1a1a}
+.add-input:focus{border-color:#E8430A}
+.add-btn{padding:11px 16px;background:#E8430A;color:#fff;border:none;border-radius:10px;font-family:'Courier New',monospace;font-size:1rem;font-weight:700;cursor:pointer}
+/* BOTTOM TABS */
+.tabs{display:flex;background:#fff;border-top:1px solid #e0ddd8;padding:8px 0 20px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.6rem;letter-spacing:.5px;color:#aaa;cursor:pointer;padding:6px 0;position:relative}
+.tab.active{color:#E8430A}
+.tab-icon{font-size:1.3rem}
+.tab-label{font-family:'Courier New',monospace;font-weight:700}
+/* SCREENS */
+.screen{display:none;flex:1;flex-direction:column;overflow-y:auto}
+.screen.active{display:flex}
+.pro-badge{font-size:.45rem;background:#E8430A;color:#fff;border-radius:4px;padding:1px 3px;position:absolute;top:4px;right:14px}
+/* PROGRESS SCREEN */
+.prog-screen{padding:20px 16px}
+.prog-screen h2{font-size:1.2rem;margin-bottom:16px}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:24px}
+.wday{text-align:center;font-size:.7rem;color:#888;margin-bottom:4px}
+.wcell{aspect-ratio:1;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#aaa}
+.wcell.full{background:#E8430A;color:#fff}
+.wcell.partial{background:#f5a87e;color:#fff}
+/* TROPHIES */
+.trophy-list{padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+.trophy-item{background:#fff;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.trophy-icon{font-size:2rem}
+.trophy-info b{display:block;font-size:.95rem}
+.trophy-info span{font-size:.78rem;color:#888}
+.trophy-item.locked{opacity:.4}
+/* PROFILE */
+.profile-wrap{padding:20px 16px}
+.profile-card{background:#fff;border-radius:16px;padding:20px;text-align:center;margin-bottom:16px}
+.avatar{width:72px;height:72px;border-radius:50%;background:#E8430A;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:2rem;color:#fff}
+.profile-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
+.ps{background:#EDEAE4;border-radius:10px;padding:12px 8px;text-align:center}
+.ps b{display:block;font-size:1.3rem;color:#E8430A}
+.ps span{font-size:.65rem;color:#888}
+/* Delete button */
+.del-btn{background:none;border:none;color:#ccc;font-size:1.2rem;cursor:pointer;padding:4px 6px;flex-shrink:0}
+.del-btn:active{color:#E8430A}
+</style></head><body>
+
+<!-- TODAY SCREEN -->
+<div class="screen active" id="screen-today">
+  <div class="topbar">
+    <div class="logo">H</div>
+    <div class="topright">
+      <span class="bell">🔔</span>
+      <div class="day-badge" id="day-badge">DAY 1/66</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-top">
+      <div>
+        <div class="date-label" id="date-label">Saturday 18</div>
+        <div class="time-big" id="clock">00:00</div>
+      </div>
+      <div class="card-stats">
+        <div class="stat-col"><div class="stat-label">BEST</div><div class="stat-val" id="best-val">0</div></div>
+        <div class="stat-col"><div class="stat-label">FAILS</div><div class="stat-val" id="fails-val">0</div></div>
+      </div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-bar-bg">
+        <div class="prog-bar-fill" id="prog-fill" style="width:0%"></div>
+        <span class="prog-label" id="prog-label">0/0</span>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="habits" id="habit-list"></div>
+  </div>
+  <div class="add-wrap">
+    <input class="add-input" id="add-input" placeholder="Add habit..." maxlength="40">
+    <button class="add-btn" onclick="addHabit()">+</button>
+  </div>
+</div>
+
+<!-- PROGRESS SCREEN -->
+<div class="screen" id="screen-progress">
+  <div class="prog-screen">
+    <h2>Progress</h2>
+    <div id="week-grid-wrap"></div>
+  </div>
+</div>
+
+<!-- TROPHIES SCREEN -->
+<div class="screen" id="screen-trophies">
+  <div class="trophy-list" id="trophy-list"></div>
+</div>
+
+<!-- PROFILE SCREEN -->
+<div class="screen" id="screen-profile">
+  <div class="profile-wrap">
+    <div class="profile-card">
+      <div class="avatar">🏃</div>
+      <b id="profile-name" style="font-size:1.1rem">Habit Hero</b>
+      <div class="profile-stats">
+        <div class="ps"><b id="ps-streak">0</b><span>STREAK</span></div>
+        <div class="ps"><b id="ps-best">0</b><span>BEST</span></div>
+        <div class="ps"><b id="ps-total">0</b><span>HABITS</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('today',this)">
+    <span class="tab-icon">🎯</span><span class="tab-label">TODAY</span>
+  </div>
+  <div class="tab" onclick="switchTab('progress',this)">
+    <span class="tab-icon">📊</span><span class="tab-label">PROGRESS</span>
+    <span class="pro-badge">PRO</span>
+  </div>
+  <div class="tab" onclick="switchTab('trophies',this)">
+    <span class="tab-icon">🏆</span><span class="tab-label">TROPHIES</span>
+  </div>
+  <div class="tab" onclick="switchTab('profile',this)">
+    <span class="tab-icon">👤</span><span class="tab-label">PROFILE</span>
+  </div>
+</div>
+
+<script>
+const K='hb2';
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function load(){try{return JSON.parse(localStorage.getItem(K))||{habits:[],log:{}};}catch{return{habits:[],log:{}};}}
+function save(d){localStorage.setItem(K,JSON.stringify(d));}
+function todayKey(){return new Date().toISOString().slice(0,10);}
+
+function streak(data){
+  let s=0,d=new Date();
+  while(true){
+    const k=d.toISOString().slice(0,10);
+    const h=data.habits;
+    if(!h.length)break;
+    const log=data.log[k]||{};
+    const done=h.filter(x=>log[x.id]).length;
+    if(done===h.length&&h.length>0){s++;d.setDate(d.getDate()-1);}
+    else break;
+  }
+  return s;
+}
+
+function bestStreak(data){
+  const keys=Object.keys(data.log).sort();
+  let best=0,cur=0,prev=null;
+  for(const k of keys){
+    const h=data.habits;
+    if(!h.length)continue;
+    const log=data.log[k]||{};
+    const allDone=h.filter(x=>log[x.id]).length===h.length&&h.length>0;
+    if(allDone){
+      if(prev){
+        const diff=(new Date(k)-new Date(prev))/86400000;
+        cur=diff===1?cur+1:1;
+      }else cur=1;
+      best=Math.max(best,cur);
+      prev=k;
+    }else{cur=0;prev=null;}
+  }
+  return best;
+}
+
+function fails(data){
+  const keys=Object.keys(data.log);
+  let f=0;
+  for(const k of keys){
+    const log=data.log[k]||{};
+    const done=data.habits.filter(x=>log[x.id]).length;
+    if(done<data.habits.length&&data.habits.length>0)f++;
+  }
+  return f;
+}
+
+function updateClock(){
+  const now=new Date();
+  const h=String(now.getHours()).padStart(2,'0');
+  const m=String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent=h+':'+m;
+  const label=DAYS[now.getDay()]+' '+now.getDate();
+  document.getElementById('date-label').textContent=label;
+}
+
+function renderToday(){
+  const data=load();
+  const t=todayKey();
+  const log=data.log[t]||{};
+  const h=data.habits;
+  const doneCount=h.filter(x=>log[x.id]).length;
+  const pct=h.length?Math.round(doneCount/h.length*100):0;
+  const str=streak(data);
+  const best=bestStreak(data);
+  const f=fails(data);
+
+  document.getElementById('day-badge').textContent='DAY '+Math.max(1,str)+'/66';
+  document.getElementById('best-val').textContent=best;
+  document.getElementById('fails-val').textContent=f;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=doneCount+'/'+h.length;
+
+  const list=document.getElementById('habit-list');
+  if(!h.length){
+    list.innerHTML='<div style="text-align:center;padding:40px 0;color:#aaa;font-size:.9rem">Add your first habit below!</div>';
+    return;
+  }
+  list.innerHTML=h.map((habit,i)=>{
+    const done=!!log[habit.id];
+    return `<div class="habit-row" onclick="toggle('${habit.id}')">
+      <div class="circle${done?' done':''}"></div>
+      <span class="habit-name">${habit.name.replace(/</g,'&lt;')}</span>
+      <button class="del-btn" onclick="event.stopPropagation();delHabit('${habit.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function toggle(id){
+  const data=load();
+  const t=todayKey();
+  if(!data.log[t])data.log[t]={};
+  data.log[t][id]=!data.log[t][id];
+  save(data);
+  renderToday();
+}
+
+function addHabit(){
+  const inp=document.getElementById('add-input');
+  const name=inp.value.trim();
+  if(!name)return;
+  const data=load();
+  if(data.habits.some(h=>h.name===name)){alert('Already exists!');return;}
+  data.habits.push({id:Date.now().toString(36),name});
+  save(data);
+  inp.value='';
+  renderToday();
+}
+
+function delHabit(id){
+  const data=load();
+  data.habits=data.habits.filter(h=>h.id!==id);
+  save(data);
+  renderToday();
+}
+
+function renderProgress(){
+  const data=load();
+  const wrap=document.getElementById('week-grid-wrap');
+  const days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d);}
+  const dayLabels=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  let html='<div class="week-grid">';
+  for(const d of days)html+=`<div class="wday">${dayLabels[d.getDay()]}</div>`;
+  for(const d of days){
+    const k=d.toISOString().slice(0,10);
+    const log=data.log[k]||{};
+    const h=data.habits;
+    const done=h.filter(x=>log[x.id]).length;
+    const cls=h.length===0?'':done===h.length?'full':done>0?'partial':'';
+    html+=`<div class="wcell ${cls}">${done||''}</div>`;
+  }
+  html+='</div>';
+  html+=`<div style="font-size:.8rem;color:#888">
+    <span style="display:inline-block;width:12px;height:12px;background:#E8430A;border-radius:3px;margin-right:4px;vertical-align:middle"></span>All done &nbsp;
+    <span style="display:inline-block;width:12px;height:12px;background:#f5a87e;border-radius:3px;margin-right:4px;vertical-align:middle"></span>Partial
+  </div>`;
+  wrap.innerHTML=html;
+}
+
+function renderTrophies(){
+  const data=load();
+  const str=streak(data);
+  const best=bestStreak(data);
+  const total=data.habits.length;
+  const trophies=[
+    {icon:'🌱',name:'First Habit',desc:'Add your first habit',unlocked:total>=1},
+    {icon:'🔥',name:'3-Day Streak',desc:'Complete all habits 3 days in a row',unlocked:best>=3},
+    {icon:'⚡',name:'7-Day Streak',desc:'Complete all habits 7 days in a row',unlocked:best>=7},
+    {icon:'💎',name:'21-Day Streak',desc:'Complete all habits 21 days in a row',unlocked:best>=21},
+    {icon:'👑',name:'66-Day Champion',desc:'Complete the 66-day challenge',unlocked:best>=66},
+    {icon:'🎯',name:'Habit Builder',desc:'Track 5 or more habits',unlocked:total>=5},
+  ];
+  document.getElementById('trophy-list').innerHTML=
+    '<h2 style="font-size:1.2rem;margin-bottom:16px">Trophies</h2>'+
+    trophies.map(t=>`<div class="trophy-item${t.unlocked?'':' locked'}">
+      <span class="trophy-icon">${t.icon}</span>
+      <div class="trophy-info"><b>${t.name}</b><span>${t.desc}</span></div>
+    </div>`).join('');
+}
+
+function renderProfile(){
+  const data=load();
+  document.getElementById('ps-streak').textContent=streak(data);
+  document.getElementById('ps-best').textContent=bestStreak(data);
+  document.getElementById('ps-total').textContent=data.habits.length;
+}
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name==='progress')renderProgress();
+  if(name==='trophies')renderTrophies();
+  if(name==='profile')renderProfile();
+}
+
+document.getElementById('add-input').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit();});
+updateClock();
+setInterval(updateClock,10000);
+renderToday();
+</script>
+</body></html>
